@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Praktikum 3 — Tabel API</title>
+<style>
+  :root{
+    --bg: #fdf6ec;
+    --panel: #ffffff;
+    --line: #eee2cf;
+    --text: #3a3226;
+    --muted: #9a8f7a;
+    --coral: #ff6f59;
+    --mint: #2ec4b6;
+    --lavender: #8674c9;
+    --sun: #ffb703;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(700px 400px at 90% -5%, rgba(255,183,3,0.15), transparent 60%),
+      radial-gradient(700px 400px at 0% 100%, rgba(46,196,182,0.14), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+    padding: 48px 24px 80px;
+  }
+
+  .wrap{ max-width: 1080px; margin: 0 auto; }
+
+  .eyebrow{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:'Courier New', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--mint);
+    margin-bottom: 14px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:9px; height:9px;
+    border-radius: 3px;
+    background: var(--sun);
+    transform: rotate(45deg);
+  }
+
+  h1{
+    font-size: clamp(28px, 4vw, 42px);
+    margin: 0 0 10px;
+    letter-spacing: -0.5px;
+  }
+  h1 span{ color: var(--coral); }
+
+  .sub{
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 560px;
+    margin-bottom: 32px;
+  }
+  .sub code{
+    background: #fff3de;
+    border:1px solid var(--line);
+    padding:1px 6px;
+    border-radius:6px;
+    font-size:13px;
+    color: var(--coral);
+  }
+
+  .toolbar{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom: 22px;
+  }
+
+  button#loadBtn{
+    appearance:none;
+    border:none;
+    cursor:pointer;
+    padding: 13px 26px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing:0.2px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--coral), #ff9a3d);
+    box-shadow: 0 10px 24px -10px rgba(255,111,89,0.6);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  button#loadBtn:hover{ transform: translateY(-2px); }
+  button#loadBtn:active{ transform: translateY(0); }
+  button#loadBtn:disabled{ opacity:0.6; cursor:default; transform:none; }
+
+  input#search{
+    flex:1;
+    min-width: 180px;
+    background: var(--panel);
+    border: 2px solid var(--line);
+    color: var(--text);
+    padding: 12px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    outline:none;
+    transition: border-color .15s ease;
+    display:none;
+  }
+  input#search:focus{ border-color: var(--mint); }
+  input#search::placeholder{ color: var(--muted); }
+
+  .status{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    color: var(--muted);
+    font-size: 13px;
+    font-family:'Courier New', monospace;
+    min-height: 20px;
+    margin-bottom: 14px;
+  }
+  .spinner{
+    width:14px; height:14px;
+    border-radius:50%;
+    border: 2px solid var(--line);
+    border-top-color: var(--coral);
+    animation: spin .7s linear infinite;
+    display:none;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg);} }
+
+  .table-shell{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px -35px rgba(58,50,38,0.4);
+    display:none;
+  }
+
+  table{ width:100%; border-collapse: collapse; font-size: 14px; }
+
+  thead th{
+    text-align:left;
+    padding: 14px 18px;
+    background: #fff8ec;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    border-bottom: 2px solid var(--line);
+  }
+
+  tbody tr{
+    border-bottom: 1px solid var(--line);
+    transition: background .15s ease;
+  }
+  tbody tr:last-child{ border-bottom:none; }
+  tbody tr:hover{ background: #fff8ec; }
+
+  td{ padding: 14px 18px; vertical-align: middle; }
+
+  .idx{
+    color: var(--muted);
+    font-family:'Courier New', monospace;
+    font-size: 12px;
+    width: 40px;
+  }
+
+  .user-cell{ display:flex; align-items:center; gap:12px; }
+  .avatar{
+    width:36px; height:36px;
+    border-radius: 12px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px;
+    font-weight:800;
+    color:#fff;
+    flex-shrink:0;
+  }
+  .name{ font-weight:700; color: var(--text); }
+  .username{
+    display:block;
+    color: var(--muted);
+    font-size: 12px;
+    font-family:'Courier New', monospace;
+  }
+
+  .email a{ color: var(--lavender); text-decoration:none; font-size: 13px; font-weight:600; }
+  .email a:hover{ text-decoration:underline; }
+
+  .city-pill{
+    display:inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(46,196,182,0.12);
+    border: 1px solid rgba(46,196,182,0.35);
+    color: #1b8f85;
+    font-size: 12px;
+    font-weight:600;
+  }
+
+  .company{ color: var(--muted); font-size: 13px; font-style: italic; }
+
+  .empty-row td{ text-align:center; color: var(--muted); padding: 32px; font-size: 13px; }
+
+  footer{
+    text-align:center;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 28px;
+    font-family:'Courier New', monospace;
+  }
+
+  @media (max-width: 640px){
+    .company, thead th:nth-child(5){ display:none; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="wrap">
+    <div class="eyebrow">API · JSONPlaceholder</div>
+    <h1>Direktori <span>Pengguna</span></h1>
+    <p class="sub">Menarik data langsung dari <code>/users</code> dan menampilkannya sebagai tabel interaktif.</p>
+
+    <div class="toolbar">
+      <button id="loadBtn" onclick="loadData()">Muat Data Tabel</button>
+      <input id="search" type="text" placeholder="Cari nama, email, atau kota..." oninput="filterRows()">
+    </div>
+
+    <div class="status" id="status">
+      <span class="spinner" id="spinner"></span>
+      <span id="statusText"></span>
+    </div>
+
+    <div class="table-shell" id="tabelUser">
+      <table>
+        <thead>
+          <tr>
+            <th class="idx">No</th>
+            <th>Pengguna</th>
+            <th>Email</th>
+            <th>Kota</th>
+            <th>Perusahaan</th>
+          </tr>
+        </thead>
+        <tbody id="isiTabel"></tbody>
+      </table>
+    </div>
+
+    <footer>data.jsonplaceholder.typicode.com/users</footer>
+  </div>
+
+<script>
+  const palette = ['#ff6f59', '#2ec4b6', '#ffb703', '#8674c9', '#ff9a3d', '#3aa6ff'];
+  let allUsers = [];
+
+  function initials(name){
+    return name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+  }
+
+  function colorFor(index){
+    return palette[index % palette.length];
+  }
+
+  function renderRows(users){
+    const body = document.getElementById('isiTabel');
+    if(users.length === 0){
+      body.innerHTML = `<tr class="empty-row"><td colspan="5">Tidak ada hasil yang cocok.</td></tr>`;
+      return;
+    }
+    body.innerHTML = users.map(item => `
+      <tr>
+        <td class="idx">${String(item._idx).padStart(2,'0')}</td>
+        <td>
+          <div class="user-cell">
+            <div class="avatar" style="background:${colorFor(item._idx)}">${initials(item.name)}</div>
+            <div>
+              <span class="name">${item.name}</span>
+              <span class="username">@${item.username}</span>
+            </div>
+          </div>
+        </td>
+        <td class="email"><a href="mailto:${item.email}">${item.email}</a></td>
+        <td><span class="city-pill">${item.address.city}</span></td>
+        <td class="company">${item.company.name}</td>
+      </tr>
+    `).join('');
+  }
+
+  function filterRows(){
+    const q = document.getElementById('search').value.trim().toLowerCase();
+    const filtered = allUsers.filter(u =>
+      u.name.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      u.address.city.toLowerCase().includes(q)
+    );
+    renderRows(filtered);
+  }
+
+  function loadData(){
+    const btn = document.getElementById('loadBtn');
+    const spinner = document.getElementById('spinner');
+    const statusText = document.getElementById('statusText');
+
+    btn.disabled = true;
+    spinner.style.display = 'inline-block';
+    statusText.textContent = 'Mengambil data dari API...';
+
+    fetch("https://jsonplaceholder.typicode.com/users")
+      .then(response => response.json())
+      .then(data => {
+        allUsers = data.map((item, index) => ({...item, _idx: index + 1}));
+        renderRows(allUsers);
+
+        document.getElementById('tabelUser').style.display = 'block';
+        document.getElementById('search').style.display = 'block';
+        statusText.textContent = `${data.length} pengguna dimuat.`;
+        btn.textContent = 'Muat Ulang';
+      })
+      .catch(err => {
+        statusText.textContent = 'Gagal memuat data. Coba lagi.';
+        console.error(err);
+      })
+      .finally(() => {
+        btn.disabled = false;
+        spinner.style.display = 'none';
+      });
+  }
+</script>
+
+</body>
+</html>
