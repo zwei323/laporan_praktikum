@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Praktikum 4 — Loading & Error Handling</title>
+<style>
+  :root{
+    --bg: #fdf6ec;
+    --panel: #ffffff;
+    --line: #eee2cf;
+    --text: #3a3226;
+    --muted: #9a8f7a;
+    --idle: #8674c9;
+    --loading: #ffb703;
+    --success: #2ec4b6;
+    --error: #ff6f59;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family:'Segoe UI', 'Inter', system-ui, sans-serif;
+    display:flex;
+    justify-content:center;
+    padding: 56px 20px;
+  }
+
+  .wrap{ width:100%; max-width: 560px; }
+
+  .eyebrow{
+    font-family:'Courier New', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--idle);
+    margin-bottom: 12px;
+  }
+
+  h1{
+    font-size: clamp(24px, 4vw, 32px);
+    margin: 0 0 8px;
+    letter-spacing: -0.4px;
+  }
+
+  .sub{
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 30px;
+    max-width: 440px;
+  }
+
+  button#loadBtn{
+    appearance:none;
+    border:none;
+    cursor:pointer;
+    padding: 13px 28px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight:700;
+    color:#fff;
+    background: linear-gradient(135deg, var(--idle), #a68be0);
+    box-shadow: 0 10px 24px -10px rgba(134,116,201,0.55);
+    transition: transform .15s ease, background .2s ease;
+    margin-bottom: 22px;
+  }
+  button#loadBtn:hover{ transform: translateY(-2px); }
+  button#loadBtn:disabled{ opacity:0.6; cursor:default; transform:none; }
+
+  /* status indicator — state machine visual */
+  .status-card{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px 18px;
+    margin-bottom: 22px;
+    box-shadow: 0 14px 34px -28px rgba(58,50,38,0.5);
+    transition: border-color .25s ease;
+  }
+
+  .status-icon{
+    width: 38px; height:38px;
+    border-radius: 14px;
+    flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    background: var(--line);
+    font-size: 16px;
+    transition: background .25s ease;
+    position:relative;
+  }
+
+  .status-icon.state-idle{ background: rgba(134,116,201,0.12); color: var(--idle); }
+  .status-icon.state-loading{ background: rgba(255,183,3,0.15); color: var(--loading); }
+  .status-icon.state-success{ background: rgba(46,196,182,0.14); color: #1b8f85; }
+  .status-icon.state-error{ background: rgba(255,111,89,0.14); color: var(--error); }
+
+  .spin-ring{
+    position:absolute;
+    inset:-3px;
+    border-radius:14px;
+    border: 2px solid transparent;
+    border-top-color: var(--loading);
+    animation: spin .8s linear infinite;
+    display:none;
+  }
+  .status-icon.state-loading .spin-ring{ display:block; }
+
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  .status-text .label{
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    font-family:'Courier New', monospace;
+    margin-bottom: 3px;
+  }
+  .status-text .msg{ font-size: 14px; color: var(--text); }
+  .status-card.state-error .msg{ color: var(--error); }
+  .status-card.state-success .msg{ color: #1b8f85; }
+
+  .status-card.state-idle{ border-color: var(--line); }
+  .status-card.state-loading{ border-color: rgba(255,183,3,0.4); }
+  .status-card.state-success{ border-color: rgba(46,196,182,0.4); }
+  .status-card.state-error{ border-color: rgba(255,111,89,0.45); }
+
+  ul#daftarUser{
+    list-style:none;
+    margin:0; padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  ul#daftarUser li{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 14px;
+    opacity: 0;
+    transform: translateY(6px);
+    animation: rise .35s ease forwards;
+    box-shadow: 0 8px 20px -18px rgba(58,50,38,0.6);
+  }
+  ul#daftarUser li .u-name{ font-weight:700; }
+  ul#daftarUser li .u-email{ color: var(--muted); font-size:13px; display:block; margin-top:2px; }
+
+  @keyframes rise{
+    to{ opacity:1; transform: translateY(0); }
+  }
+
+  footer{
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 12px;
+    font-family:'Courier New', monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="eyebrow">Fetch API · Status Handling</div>
+  <h1>Loading &amp; Error Handling</h1>
+  <p class="sub">Mengambil data pengguna sambil menampilkan status yang jelas: idle, loading, berhasil, atau gagal.</p>
+
+  <button id="loadBtn" onclick="loadData()">Ambil Data</button>
+
+  <div class="status-card state-idle" id="statusCard">
+    <div class="status-icon state-idle" id="statusIcon">
+      <span class="spin-ring"></span>
+      <span id="iconGlyph">•</span>
+    </div>
+    <div class="status-text">
+      <div class="label" id="statusLabel">Menunggu</div>
+      <div class="msg" id="status">Klik tombol untuk mengambil data dari server.</div>
+    </div>
+  </div>
+
+  <ul id="daftarUser"></ul>
+
+  <footer>jsonplaceholder.typicode.com/users</footer>
+</div>
+
+<script>
+  function setState(state, message){
+    const card = document.getElementById('statusCard');
+    const icon = document.getElementById('statusIcon');
+    const glyph = document.getElementById('iconGlyph');
+    const label = document.getElementById('statusLabel');
+    const status = document.getElementById('status');
+
+    card.className = 'status-card state-' + state;
+    icon.className = 'status-icon state-' + state;
+    status.innerText = message;
+
+    const glyphs = { idle: '•', loading: '', success: '✓', error: '!' };
+    const labels = { idle: 'Menunggu', loading: 'Memuat', success: 'Berhasil', error: 'Gagal' };
+    glyph.textContent = glyphs[state];
+    label.textContent = labels[state];
+  }
+
+  function loadData() {
+    const btn = document.getElementById('loadBtn');
+    const listEl = document.getElementById('daftarUser');
+
+    btn.disabled = true;
+    listEl.innerHTML = '';
+    setState('loading', 'Sedang mengambil data dari server...');
+
+    fetch("https://jsonplaceholder.typicode.com/users")
+      .then(response => {
+        if (!response.ok) {
+          throw new Error("Gagal terhubung ke server (Status: " + response.status + ")");
+        }
+        return response.json();
+      })
+      .then(data => {
+        setState('success', "Berhasil memuat " + data.length + " data!");
+
+        listEl.innerHTML = data.map((item, i) => `
+          <li style="animation-delay:${i * 40}ms">
+            <span class="u-name">${item.name}</span>
+            <span class="u-email">${item.email}</span>
+          </li>
+        `).join('');
+      })
+      .catch(error => {
+        setState('error', 'Error: ' + error.message);
+      })
+      .finally(() => {
+        btn.disabled = false;
+      });
+  }
+</script>
+
+</body>
+</html>

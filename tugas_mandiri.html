@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tugas Mandiri — Daftar Tugas (Todos API)</title>
+<style>
+  :root{
+    --bg: #fdf6ec;
+    --panel: #ffffff;
+    --bg-soft: #fff8ec;
+    --line: #eee2cf;
+    --text: #3a3226;
+    --muted: #9a8f7a;
+    --accent: #8674c9;
+    --success: #2ec4b6;
+    --error: #ff6f59;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family:'Segoe UI', 'Inter', system-ui, sans-serif;
+    display:flex;
+    justify-content:center;
+    padding: 56px 20px;
+  }
+
+  .wrap{ width:100%; max-width: 720px; }
+
+  .eyebrow{
+    font-family:'Courier New', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  h1{
+    font-size: clamp(24px, 4vw, 32px);
+    margin: 0 0 8px;
+    letter-spacing: -0.4px;
+  }
+
+  .sub{
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 28px;
+    max-width: 480px;
+  }
+  .sub code{
+    background: var(--bg-soft);
+    border:1px solid var(--line);
+    padding:1px 6px;
+    border-radius:6px;
+    font-size:13px;
+    color: var(--accent);
+  }
+
+  .toolbar{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-bottom: 20px;
+  }
+
+  button#loadBtn{
+    appearance:none;
+    border:none;
+    cursor:pointer;
+    padding: 13px 26px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent), #a68be0);
+    box-shadow: 0 10px 24px -10px rgba(134,116,201,0.55);
+    transition: transform .15s ease;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  button#loadBtn:hover{ transform: translateY(-2px); }
+  button#loadBtn:disabled{ opacity:0.6; cursor:default; transform:none; }
+
+  .spinner{
+    width:14px; height:14px;
+    border-radius:50%;
+    border: 2px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
+    animation: spin .7s linear infinite;
+    display:none;
+  }
+  button#loadBtn.loading .spinner{ display:inline-block; }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  .summary{
+    display:flex;
+    gap:16px;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'Courier New', monospace;
+    margin-bottom: 4px;
+  }
+  .summary .done{ color: #1b8f85; }
+  .summary .pending{ color: var(--error); }
+
+  .status-line{
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 18px;
+    min-height: 18px;
+  }
+
+  .table-shell{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px -35px rgba(58,50,38,0.4);
+    display:none;
+  }
+
+  table{ width:100%; border-collapse: collapse; font-size: 14px; }
+
+  thead th{
+    text-align:left;
+    padding: 14px 18px;
+    background: var(--bg-soft);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    border-bottom: 2px solid var(--line);
+  }
+
+  tbody tr{
+    border-bottom: 1px solid var(--line);
+    transition: background .15s ease;
+  }
+  tbody tr:last-child{ border-bottom:none; }
+  tbody tr:hover{ background: var(--bg-soft); }
+
+  td{ padding: 12px 18px; vertical-align: middle; }
+
+  .idx{
+    color: var(--muted);
+    font-family:'Courier New', monospace;
+    font-size: 12px;
+    width: 44px;
+  }
+
+  .title-cell{ color: var(--text); }
+  .title-cell.done-title{
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--line);
+  }
+
+  .tag{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .tag::before{
+    content:"";
+    width:6px; height:6px;
+    border-radius:50%;
+  }
+  .tag.done{
+    color: #1b8f85;
+    background: rgba(46,196,182,0.12);
+    border: 1px solid rgba(46,196,182,0.35);
+  }
+  .tag.done::before{ background: var(--success); }
+
+  .tag.pending{
+    color: var(--error);
+    background: rgba(255,111,89,0.12);
+    border: 1px solid rgba(255,111,89,0.35);
+  }
+  .tag.pending::before{ background: var(--error); }
+
+  footer{
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 12px;
+    font-family:'Courier New', monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="eyebrow">API · JSONPlaceholder / Todos</div>
+  <h1>Daftar Tugas</h1>
+  <p class="sub">Mengambil data dari <code>/todos</code> dan menandai setiap tugas sebagai selesai atau belum selesai.</p>
+
+  <div class="toolbar">
+    <button id="loadBtn" onclick="loadData()">
+      <span class="spinner"></span>
+      <span id="btnLabel">Tampilkan Daftar Tugas</span>
+    </button>
+  </div>
+
+  <div class="status-line" id="statusLine"></div>
+  <div class="summary" id="summary"></div>
+
+  <div class="table-shell" id="tabelTugas">
+    <table>
+      <thead>
+        <tr>
+          <th class="idx">No</th>
+          <th>Judul Tugas</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="isiTabel"></tbody>
+    </table>
+  </div>
+
+  <footer>jsonplaceholder.typicode.com/todos</footer>
+</div>
+
+<script>
+  function renderRows(todos){
+    const body = document.getElementById('isiTabel');
+    body.innerHTML = todos.map((item, index) => `
+      <tr>
+        <td class="idx">${index + 1}</td>
+        <td class="title-cell ${item.completed ? 'done-title' : ''}">${item.title}</td>
+        <td>
+          ${item.completed
+            ? '<span class="tag done">[Selesai]</span>'
+            : '<span class="tag pending">[Belum Selesai]</span>'
+          }
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function renderSummary(todos){
+    const done = todos.filter(t => t.completed).length;
+    const pending = todos.length - done;
+    document.getElementById('summary').innerHTML = `
+      <span class="done">✓ ${done} selesai</span>
+      <span class="pending">✗ ${pending} belum selesai</span>
+    `;
+  }
+
+  function loadData(){
+    const btn = document.getElementById('loadBtn');
+    const btnLabel = document.getElementById('btnLabel');
+    const statusLine = document.getElementById('statusLine');
+    const tableShell = document.getElementById('tabelTugas');
+
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btnLabel.textContent = 'Mengambil data...';
+    statusLine.textContent = 'Sedang mengambil data dari server...';
+    document.getElementById('summary').innerHTML = '';
+
+    fetch("https://jsonplaceholder.typicode.com/todos")
+      .then(response => {
+        if (!response.ok) {
+          throw new Error("Gagal terhubung ke server (Status: " + response.status + ")");
+        }
+        return response.json();
+      })
+      .then(data => {
+        statusLine.textContent = `Berhasil memuat ${data.length} tugas.`;
+        renderRows(data);
+        renderSummary(data);
+        tableShell.style.display = 'block';
+      })
+      .catch(error => {
+        statusLine.textContent = 'Error: ' + error.message;
+        statusLine.style.color = 'var(--error)';
+      })
+      .finally(() => {
+        btn.disabled = false;
+        btn.classList.remove('loading');
+        btnLabel.textContent = 'Tampilkan Daftar Tugas';
+      });
+  }
+</script>
+
+</body>
+</html>

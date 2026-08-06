@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Praktikum 5 — POST Data ke API</title>
+<style>
+  :root{
+    --bg: #fdf6ec;
+    --panel: #ffffff;
+    --line: #eee2cf;
+    --text: #3a3226;
+    --muted: #9a8f7a;
+    --accent: #8674c9;
+    --success: #2ec4b6;
+    --error: #ff6f59;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family:'Segoe UI', 'Inter', system-ui, sans-serif;
+    display:flex;
+    justify-content:center;
+    padding: 56px 20px;
+  }
+
+  .wrap{ width:100%; max-width: 900px; }
+
+  .eyebrow{
+    font-family:'Courier New', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  h1{
+    font-size: clamp(24px, 4vw, 32px);
+    margin: 0 0 8px;
+    letter-spacing: -0.4px;
+  }
+
+  .sub{
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 32px;
+    max-width: 520px;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 720px){
+    .layout{ grid-template-columns: 1fr; }
+  }
+
+  .card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 16px 40px -32px rgba(58,50,38,0.5);
+  }
+
+  .card h3{
+    margin: 0 0 18px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    font-family:'Courier New', monospace;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .card h3::before{
+    content:"";
+    width:7px; height:7px;
+    border-radius: 2px;
+    background: var(--accent);
+    transform: rotate(45deg);
+  }
+
+  label{
+    display:block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+  label:first-of-type{ margin-top:0; }
+
+  input{
+    width:100%;
+    background: #fffaf1;
+    border: 2px solid var(--line);
+    color: var(--text);
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    outline:none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  input:focus{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(134,116,201,0.15);
+  }
+
+  button[type="submit"]{
+    appearance:none;
+    border:none;
+    cursor:pointer;
+    width:100%;
+    margin-top: 22px;
+    padding: 13px 20px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight:700;
+    color:#fff;
+    background: linear-gradient(135deg, var(--accent), #a68be0);
+    box-shadow: 0 10px 24px -10px rgba(134,116,201,0.55);
+    transition: transform .15s ease, opacity .15s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+  }
+  button[type="submit"]:hover{ transform: translateY(-2px); }
+  button[type="submit"]:disabled{ opacity:0.6; cursor:default; transform:none; }
+
+  .spinner{
+    width:14px; height:14px;
+    border-radius:50%;
+    border: 2px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
+    animation: spin .7s linear infinite;
+    display:none;
+  }
+  button[type="submit"].loading .spinner{ display:inline-block; }
+  button[type="submit"].loading .btn-label::after{ content: "Mengirim..."; }
+  button[type="submit"].loading .btn-label{ font-size:0; }
+  button[type="submit"].loading .btn-label::after{ font-size:14px; }
+
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  /* response console */
+  .console{
+    background: #fffaf1;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'Courier New', monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 180px;
+    color: var(--muted);
+    position: relative;
+  }
+  .console.state-success{ color: #1b8f85; border-color: rgba(46,196,182,0.4); }
+  .console.state-error{ color: var(--error); border-color: rgba(255,111,89,0.45); }
+
+  .console-dots{
+    position:absolute;
+    top:10px; left:12px;
+    display:flex;
+    gap:5px;
+  }
+  .console-dots span{
+    width:8px; height:8px;
+    border-radius:50%;
+    background: var(--line);
+  }
+  .console-body{ margin-top: 22px; }
+
+  .badge{
+    display:inline-block;
+    font-size: 10px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(134,116,201,0.14);
+    color: var(--accent);
+    margin-left: 8px;
+    vertical-align: middle;
+    font-weight:700;
+  }
+
+  footer{
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 12px;
+    font-family:'Courier New', monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="eyebrow">Fetch API · POST</div>
+  <h1>Tambah Data Pengguna</h1>
+  <p class="sub">Mengirim data form ke server via <code>POST</code> dan menampilkan respons JSON secara langsung.</p>
+
+  <div class="layout">
+    <div class="card">
+      <h3>Form Input</h3>
+      <form id="formUser">
+        <label for="nama">Nama</label>
+        <input type="text" id="nama" placeholder="Masukkan nama lengkap" required>
+
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="nama@email.com" required>
+
+        <button type="submit" id="submitBtn">
+          <span class="spinner"></span>
+          <span class="btn-label">Kirim Data</span>
+        </button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Respons Server <span class="badge" id="statusBadge">menunggu</span></h3>
+      <div class="console" id="hasilRespon">
+        <div class="console-dots"><span></span><span></span><span></span></div>
+        <div class="console-body">- Belum ada data dikirim -</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>jsonplaceholder.typicode.com/users</footer>
+</div>
+
+<script>
+  const consoleEl = document.getElementById('hasilRespon');
+  const consoleBody = consoleEl.querySelector('.console-body');
+  const statusBadge = document.getElementById('statusBadge');
+  const submitBtn = document.getElementById('submitBtn');
+
+  function setConsole(state, text){
+    consoleEl.className = 'console state-' + state;
+    consoleBody.textContent = text;
+    const labels = { idle: 'menunggu', loading: 'mengirim', success: 'berhasil', error: 'gagal' };
+    statusBadge.textContent = labels[state];
+  }
+
+  document.getElementById("formUser").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const dataBaru = {
+      name: document.getElementById("nama").value,
+      email: document.getElementById("email").value
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.classList.add('loading');
+    setConsole('loading', 'Mengirim data ke server...');
+
+    fetch("https://jsonplaceholder.typicode.com/users", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(dataBaru)
+    })
+    .then(response => response.json())
+    .then(result => {
+      setConsole('success',
+        "Data berhasil dikirim!\nID yang diberikan server: " + result.id +
+        "\n\nDetail:\n" + JSON.stringify(result, null, 2)
+      );
+    })
+    .catch(err => {
+      setConsole('error', 'Gagal mengirim data!\n' + err.message);
+    })
+    .finally(() => {
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('loading');
+    });
+  });
+</script>
+
+</body>
+</html>
